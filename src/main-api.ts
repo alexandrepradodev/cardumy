@@ -14,8 +14,9 @@ try {
   throw error;
 }
 
-// Migrations are not run here: they are a separate step (`pnpm db:migrate`),
-// run once per deploy, not by every API process that starts.
+// Migrations are not run here: they are a separate step (`pnpm db:migrate`
+// locally, `node dist/main-migrate.js` from the image), run once per deploy,
+// not by every API process that starts.
 const app = buildApp({
   container: createPostgresContainer({
     databaseUrl: config.DATABASE_URL,

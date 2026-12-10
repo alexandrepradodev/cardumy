@@ -36,6 +36,9 @@ WORKDIR /app
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json ./
+# The SQL files read by dist/main-migrate.js (run once per deploy, before the
+# API): `docker run --rm <image> node dist/main-migrate.js`.
+COPY --chown=node:node migrations ./migrations
 # The official image ships an unprivileged "node" user: if someone breaks
 # into the API, they are not root inside the container.
 USER node
