@@ -25,8 +25,10 @@ export default async function setup(project: TestProject) {
     .withWaitStrategy(Wait.forHttp('/health', S3_PORT))
     .start();
 
+  const endpoint = `http://${container.getHost()}:${String(container.getMappedPort(S3_PORT))}`;
   const storage: S3Settings = {
-    endpoint: `http://${container.getHost()}:${String(container.getMappedPort(S3_PORT))}`,
+    endpoint,
+    publicEndpoint: endpoint,
     region: 'us-east-1',
     bucket: 'cardumy-test',
     ...credentials,

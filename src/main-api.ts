@@ -22,6 +22,7 @@ const app = buildApp({
     databaseUrl: config.DATABASE_URL,
     storage: {
       endpoint: config.S3_ENDPOINT,
+      publicEndpoint: config.S3_PUBLIC_ENDPOINT,
       region: config.S3_REGION,
       bucket: config.S3_BUCKET,
       accessKeyId: config.S3_ACCESS_KEY_ID,

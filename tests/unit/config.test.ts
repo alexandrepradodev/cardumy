@@ -22,6 +22,7 @@ describe('loadConfig', () => {
       DATABASE_URL: 'postgres://cardumy:cardumy@localhost:5433/cardumy',
       JWT_SECRET: 'local-development-only-jwt-secret-do-not-use',
       S3_ENDPOINT: 'http://localhost:9000',
+      S3_PUBLIC_ENDPOINT: 'http://localhost:9000',
       S3_REGION: 'us-east-1',
       S3_BUCKET: 'cardumy',
       S3_ACCESS_KEY_ID: 'cardumy',
@@ -89,6 +90,15 @@ describe('loadConfig', () => {
     expect(config.S3_ENDPOINT).toBe(PRODUCTION_STORAGE.S3_ENDPOINT);
     expect(config.S3_REGION).toBe('auto');
     expect(() => loadConfig({ S3_ENDPOINT: 'r2.cloudflarestorage.com' })).toThrow(/S3_ENDPOINT/);
+  });
+
+  it('uses the storage endpoint as the public one, unless another is given', () => {
+    const publicUrl = 'http://localhost:9000';
+
+    expect(loadConfig(PRODUCTION_STORAGE).S3_PUBLIC_ENDPOINT).toBe(PRODUCTION_STORAGE.S3_ENDPOINT);
+    expect(
+      loadConfig({ S3_ENDPOINT: 'http://rustfs:9000', S3_PUBLIC_ENDPOINT: publicUrl }),
+    ).toMatchObject({ S3_ENDPOINT: 'http://rustfs:9000', S3_PUBLIC_ENDPOINT: publicUrl });
   });
 
   it('rejects a port out of range', () => {

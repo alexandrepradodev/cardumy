@@ -15,6 +15,9 @@ const EnvSchema = Type.Object({
   // Object storage speaking the S3 API: Cloudflare R2 in production
   // (region "auto"), RustFS from compose.yaml locally.
   S3_ENDPOINT: Type.Optional(Type.String({ pattern: '^https?://' })),
+  // The storage address as the client sees it, used in presigned URLs.
+  // Only needed when it differs from S3_ENDPOINT (see compose.yaml).
+  S3_PUBLIC_ENDPOINT: Type.Optional(Type.String({ pattern: '^https?://' })),
   S3_REGION: Type.String({ minLength: 1, default: 'us-east-1' }),
   S3_BUCKET: Type.String({ minLength: 1, default: 'cardumy' }),
   S3_ACCESS_KEY_ID: Type.Optional(Type.String({ minLength: 1 })),
@@ -42,7 +45,7 @@ const REQUIRED_IN_PRODUCTION = [
 ] as const;
 
 export type Config = Static<typeof EnvSchema> &
-  Record<(typeof REQUIRED_IN_PRODUCTION)[number], string>;
+  Record<(typeof REQUIRED_IN_PRODUCTION)[number] | 'S3_PUBLIC_ENDPOINT', string>;
 
 export class ConfigError extends Error {
   constructor(public readonly problems: string[]) {
@@ -83,11 +86,13 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     }
   }
 
+  const endpoint = candidate.S3_ENDPOINT ?? LOCAL_S3.S3_ENDPOINT;
   return {
     ...candidate,
     DATABASE_URL: candidate.DATABASE_URL ?? LOCAL_DATABASE_URL,
     JWT_SECRET: candidate.JWT_SECRET ?? LOCAL_JWT_SECRET,
-    S3_ENDPOINT: candidate.S3_ENDPOINT ?? LOCAL_S3.S3_ENDPOINT,
+    S3_ENDPOINT: endpoint,
+    S3_PUBLIC_ENDPOINT: candidate.S3_PUBLIC_ENDPOINT ?? endpoint,
     S3_ACCESS_KEY_ID: candidate.S3_ACCESS_KEY_ID ?? LOCAL_S3.S3_ACCESS_KEY_ID,
     S3_SECRET_ACCESS_KEY: candidate.S3_SECRET_ACCESS_KEY ?? LOCAL_S3.S3_SECRET_ACCESS_KEY,
   };
