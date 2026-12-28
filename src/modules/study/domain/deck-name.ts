@@ -1,6 +1,6 @@
 import { InvalidDeckNameError } from './errors.js';
 
-const MAX_LENGTH = 1000;
+const MAX_LENGTH = 100;
 
 // Value object: a deck name that is always valid. The private constructor
 // forces everyone through create(), so an invalid name can never exist.
