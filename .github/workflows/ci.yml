@@ -1,0 +1,73 @@
+# Continuous integration: checks every pull request before it reaches main,
+# and main itself after each merge.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege: the jobs only read the code, so their token can only read.
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the run it made outdated. On main every
+# commit keeps its own result.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The jobs do not depend on each other, so they run at the same time, each on
+# a clean machine.
+jobs:
+  quality:
+    name: Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # pnpm's version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Fails if the lockfile and package.json disagree, instead of fixing it.
+      - run: pnpm install --frozen-lockfile
+      # "!cancelled()": a lint error does not hide a type error.
+      - run: pnpm lint
+        if: ${{ !cancelled() }}
+      - run: pnpm typecheck
+        if: ${{ !cancelled() }}
+      - run: pnpm format:check
+        if: ${{ !cancelled() }}
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # GitHub's Linux machines come with Docker, so Testcontainers starts
+      # the real Postgres and RustFS there, the same way it does locally.
+      - run: pnpm test
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Builds the image and starts everything as in a deploy: infra, then
+      # migrations, then the API. Fails if any of them does not come up.
+      - run: docker compose --profile app up -d --build --wait --wait-timeout 180
+      - run: curl --fail --silent --show-error http://localhost:3000/health
+      - name: Show the logs when something failed
+        if: failure()
+        run: docker compose --profile app logs
