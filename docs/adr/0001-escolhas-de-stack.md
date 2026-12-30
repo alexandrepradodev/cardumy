@@ -22,6 +22,7 @@ escolhas estavam em aberto.
    (custo baixo, processos sempre ligados para os workers). A AWS com Terraform
    é estudada subindo e destruindo o ambiente no mesmo dia, com alerta de
    orçamento. Vercel foi descartada: é serverless e não sustenta workers.
+   (Railway substituído por uma VPS, ADR 0022.)
 5. **Arquivos: Cloudflare R2** pela API compatível com S3, atrás da porta
    `FileStorage`. Plano grátis e sem custo de saída de dados; MinIO no
    Docker Compose para desenvolvimento local (substituído pelo RustFS, ADR
