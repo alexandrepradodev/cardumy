@@ -23,6 +23,13 @@ curl localhost:3000/health
 
 A documentação interativa fica em http://localhost:3000/docs.
 
+Para rodar tudo em contêineres, só com o Docker (sem `pnpm dev`):
+
+```bash
+pnpm app:up            # infra + migrations + API, nessa ordem
+pnpm infra:down        # desliga tudo (os dados continuam nos volumes)
+```
+
 ## Autenticação
 
 As rotas de decks e cards exigem um access token (JWT). Para conseguir um:

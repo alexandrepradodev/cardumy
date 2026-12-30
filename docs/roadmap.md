@@ -17,7 +17,7 @@ Status: `[ ]` não começou · `[~]` em andamento · `[x]` concluída
 | [ ] | 7. Webhooks | Assinatura HMAC, janela de tempo, idempotência, entrega confiável | Webhooks de pagamento e de status de e-mail do Resend recebidos e verificados; webhooks assinados disparados com log de entregas e retries | 3, 5 |
 | [ ] | 8. Resiliência | Idempotency-Key, rate limiting, circuit breaker | `@fastify/rate-limit` com Redis por plano, Idempotency-Key em POSTs, circuit breaker nas chamadas externas | 5 |
 | [ ] | 9. IA | Streaming SSE, chamada a LLM, protocolo MCP | Geração de cards a partir de texto via SSE (limite do plano grátis) e MCP server expondo decks e cards | 9 |
-| [ ] | 10. Deploy | Deploy contínuo, IaC, ambientes, OIDC, controle de custo | App no ar no Railway com deploy a cada merge; AWS sob demanda via Terraform (ECS Fargate, RDS, ElastiCache, ECR) com alerta de orçamento, subida pelo Actions e `terraform destroy` no mesmo dia | 8 |
+| [ ] | 10. Deploy | Deploy contínuo, IaC, ambientes, OIDC, controle de custo | App no ar em uma VPS com deploy a cada merge, HTTPS, firewall e backup do Postgres fora da máquina; AWS sob demanda via Terraform (ECS Fargate, RDS, ElastiCache, ECR) com alerta de orçamento, subida pelo Actions e `terraform destroy` no mesmo dia | 8 |
 
 Etapa bônus (opcional): adapter RabbitMQ para o `EventBus`, com exchange e DLX
 nativos, provando que a troca não toca no domínio.
@@ -31,12 +31,13 @@ nativos, provando que a troca não toca no domínio.
 5. Sistemas distribuídos: idempotência, retry com backoff, circuit breaker, rate limiting
 6. Validação e documentação: TypeBox + Swagger
 7. Testes: Vitest, `fastify.inject()`, Testcontainers
-8. Docker, CI/CD e IaC: GitHub Actions, Railway e Terraform na AWS
+8. Docker, CI/CD e IaC: GitHub Actions, VPS e Terraform na AWS
 9. IA: endpoint com streaming SSE e MCP server
 
 ## Hospedagem e custo
 
-O Cardumy fica no ar no Railway (barato, API + worker + Postgres + Redis).
+O Cardumy fica no ar em uma VPS com Docker Compose (custo fixo, API + worker +
+Postgres + Redis), contratada perto da etapa 10 (ADR 0022).
 A AWS é usada sob demanda para estudo: o Terraform sobe tudo, grava-se a demo
 e roda-se `terraform destroy` no mesmo dia. Um alerta do AWS Budgets é criado
 antes de qualquer recurso. Load balancer, NAT Gateway, RDS e ElastiCache

@@ -4,6 +4,7 @@ import {
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
+  type S3ClientConfig,
   S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -11,7 +12,12 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { FileDescription, FileStorage, UploadUrl } from '../ports/file-storage.js';
 
 export interface S3Settings {
+  // Where this process reaches the storage.
   endpoint: string;
+  // Where the client reaches it: goes into the presigned URLs. Differs from
+  // endpoint only when the API sees the storage by a private name, like
+  // "rustfs:9000" inside the Compose network.
+  publicEndpoint: string;
   region: string;
   bucket: string;
   accessKeyId: string;
@@ -27,12 +33,15 @@ const SIGNED_UPLOAD_HEADERS = new Set(['content-type', 'content-length']);
 // production and to RustFS locally; only the settings change.
 export class S3FileStorage implements FileStorage {
   private readonly client: S3Client;
+  // Only signs URLs, never opens a connection. The host is part of the
+  // signature, so it cannot be swapped in the URL afterwards: it has to be
+  // signed with the public address from the start.
+  private readonly signer: S3Client;
   private readonly bucket: string;
 
   constructor(settings: S3Settings) {
     this.bucket = settings.bucket;
-    this.client = new S3Client({
-      endpoint: settings.endpoint,
+    const options: S3ClientConfig = {
       region: settings.region,
       credentials: {
         accessKeyId: settings.accessKeyId,
@@ -46,7 +55,9 @@ export class S3FileStorage implements FileStorage {
       // as corrupted; RustFS ignores that checksum, so tests cannot catch it.
       requestChecksumCalculation: 'WHEN_REQUIRED',
       responseChecksumValidation: 'WHEN_REQUIRED',
-    });
+    };
+    this.client = new S3Client({ ...options, endpoint: settings.endpoint });
+    this.signer = new S3Client({ ...options, endpoint: settings.publicEndpoint });
   }
 
   async createUploadUrl(
@@ -60,7 +71,7 @@ export class S3FileStorage implements FileStorage {
       ContentType: file.contentType,
       ContentLength: file.sizeBytes,
     });
-    const url = await getSignedUrl(this.client, command, {
+    const url = await getSignedUrl(this.signer, command, {
       expiresIn: expiresInSeconds,
       signableHeaders: SIGNED_UPLOAD_HEADERS,
     });
@@ -72,7 +83,7 @@ export class S3FileStorage implements FileStorage {
 
   createDownloadUrl(key: string, expiresInSeconds: number): Promise<string> {
     const command = new GetObjectCommand({ Bucket: this.bucket, Key: key });
-    return getSignedUrl(this.client, command, { expiresIn: expiresInSeconds });
+    return getSignedUrl(this.signer, command, { expiresIn: expiresInSeconds });
   }
 
   // HEAD reads only the metadata (type and size), never the file's bytes.
@@ -99,5 +110,6 @@ export class S3FileStorage implements FileStorage {
   // Releases the HTTP connections the client keeps open.
   close(): void {
     this.client.destroy();
+    this.signer.destroy();
   }
 }
